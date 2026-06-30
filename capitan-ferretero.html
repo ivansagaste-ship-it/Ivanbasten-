@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>El Capitán Ferretero</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: linear-gradient(135deg, #1a0a00, #3d1a00, #1a0a00);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Georgia', serif;
+      color: #f5d58f;
+      overflow: hidden;
+    }
+
+    /* Partículas de fondo */
+    .sparks {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .spark {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: #ff6600;
+      border-radius: 50%;
+      animation: floatUp linear infinite;
+      opacity: 0;
+    }
+
+    @keyframes floatUp {
+      0%   { opacity: 0; transform: translateY(0) scale(1); }
+      20%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-200px) scale(0.2); }
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #ff8c00;
+      text-shadow: 0 0 20px #ff440088, 0 0 40px #ff440044;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: #a06020;
+      letter-spacing: 3px;
+      margin-bottom: 36px;
+      font-style: italic;
+    }
+
+    /* Globo de chiste */
+    .bubble {
+      background: #fff9f0;
+      color: #2a1000;
+      border-radius: 18px;
+      padding: 20px 28px;
+      max-width: 340px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      text-align: center;
+      position: relative;
+      margin-bottom: 24px;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 30px rgba(255, 100, 0, 0.3);
+      border: 2px solid #cc5500;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .bubble.hidden  { opacity: 0; transform: translateY(-8px); }
+    .bubble.visible { opacity: 1; transform: translateY(0); }
+
+    /* Triángulo inferior del globo */
+    .bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 20px 14px 0 14px;
+      border-style: solid;
+      border-color: #cc5500 transparent transparent transparent;
+    }
+
+    .bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 16px 11px 0 11px;
+      border-style: solid;
+      border-color: #fff9f0 transparent transparent transparent;
+      z-index: 1;
+    }
+
+    /* Contenedor del personaje */
+    .captain-wrapper {
+      cursor: pointer;
+      user-select: none;
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.1s;
+    }
+
+    .captain-wrapper:active { transform: scale(0.95); }
+
+    .captain {
+      width: 130px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Sombrero de capitán */
+    .hat {
+      width: 80px;
+      height: 20px;
+      background: linear-gradient(180deg, #5a3000, #3a1e00);
+      border-radius: 4px;
+      position: relative;
+      z-index: 3;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .hat-top {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 50px;
+      height: 30px;
+      background: linear-gradient(180deg, #4a2800, #3a1e00);
+      border-radius: 4px 4px 0 0;
+    }
+
+    .hat-emblem {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+    }
+
+    /* Cara */
+    .face {
+      width: 62px;
+      height: 56px;
+      background: linear-gradient(180deg, #d4906a, #c07850);
+      border-radius: 0 0 35px 35px;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: inset 0 -5px 10px rgba(0,0,0,0.15);
+    }
+
+    .eyes {
+      display: flex;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .eye {
+      width: 9px;
+      height: 9px;
+      background: #1a0800;
+      border-radius: 50%;
+      position: relative;
+      transition: transform 0.1s;
+    }
+
+    .eye::after {
+      content: '';
+      position: absolute;
+      top: 1px; left: 2px;
+      width: 3px; height: 3px;
+      background: rgba(255,255,255,0.6);
+      border-radius: 50%;
+    }
+
+    .wink .eye.right {
+      transform: scaleY(0.1);
+      background: #1a0800;
+    }
+
+    .eyebrow-left, .eyebrow-right {
+      position: absolute;
+      top: 5px;
+      width: 14px;
+      height: 3px;
+      background: #3a1e00;
+      border-radius: 2px;
+    }
+
+    .eyebrow-left  { left: 10px;  transform: rotate(-8deg); }
+    .eyebrow-right { right: 10px; transform: rotate(8deg); }
+
+    .nose {
+      width: 10px;
+      height: 12px;
+      background: #bf7a55;
+      border-radius: 50% 50% 50% 50%;
+      margin-top: 2px;
+    }
+
+    .mustache {
+      width: 36px;
+      height: 8px;
+      background: #3a1e00;
+      border-radius: 50%;
+      margin-top: 3px;
+      clip-path: polygon(0 0, 46% 0, 50% 100%, 54% 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+    }
+
+    .smile {
+      width: 22px;
+      height: 10px;
+      border-bottom: 3px solid #7a3010;
+      border-radius: 0 0 50% 50%;
+      margin-top: 2px;
+    }
+
+    /* Cuerpo del capitán (mono de ferretero) */
+    .body {
+      width: 76px;
+      height: 86px;
+      background: linear-gradient(180deg, #1a3a5c, #122840);
+      border-radius: 6px 6px 0 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.3);
+    }
+
+    /* Bolsillo con herramienta */
+    .pocket {
+      position: absolute;
+      top: 10px;
+      right: 8px;
+      width: 20px;
+      height: 22px;
+      background: #0e2236;
+      border-radius: 3px;
+      border: 1px solid #2a5080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .badge {
+      position: absolute;
+      top: 10px;
+      left: 8px;
+      font-size: 16px;
+    }
+
+    .belt {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 14px;
+      background: #0a1520;
+      border-top: 2px solid #cc5500;
+    }
+
+    .belt-buckle {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+    }
+
+    /* Brazos */
+    .arms-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+    }
+
+    .arms {
+      position: absolute;
+      top: 0;
+      display: flex;
+      width: 110px;
+      justify-content: space-between;
+    }
+
+    .arm {
+      width: 16px;
+      height: 72px;
+      background: #1a3a5c;
+      border-radius: 7px;
+    }
+
+    .arm.left  { transform: rotate(6deg); }
+    .arm.right { transform: rotate(-6deg); }
+
+    .hand {
+      width: 18px;
+      height: 18px;
+      background: #c07850;
+      border-radius: 50%;
+      margin-top: -2px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Piernas */
+    .legs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .leg {
+      width: 28px;
+      height: 54px;
+      background: #122840;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .boot {
+      width: 32px;
+      height: 18px;
+      background: #4a2800;
+      border-radius: 0 8px 8px 0;
+      margin-top: -2px;
+    }
+
+    .boot.left { border-radius: 8px 0 0 8px; }
+
+    /* Instrucción parpadeante */
+    .hint {
+      margin-top: 28px;
+      font-size: 0.75rem;
+      color: #885020;
+      letter-spacing: 2px;
+      animation: blink 1.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+
+    /* Contador */
+    .counter {
+      margin-top: 14px;
+      font-size: 0.68rem;
+      color: #704010;
+      letter-spacing: 2px;
+    }
+
+    /* Animación de sacudida */
+    .shake {
+      animation: shake 0.45s ease;
+    }
+
+    @keyframes shake {
+      0%   { transform: rotate(0deg); }
+      15%  { transform: rotate(-6deg); }
+      35%  { transform: rotate(6deg); }
+      55%  { transform: rotate(-4deg); }
+      75%  { transform: rotate(4deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    /* Efecto de destello al hacer clic */
+    .flash {
+      animation: flash 0.3s ease;
+    }
+
+    @keyframes flash {
+      0%   { filter: brightness(1); }
+      50%  { filter: brightness(2.5) saturate(2); }
+      100% { filter: brightness(1); }
+    }
+
+    /* Barra de "calor" */
+    .heat-bar-wrap {
+      margin-top: 10px;
+      width: 200px;
+    }
+
+    .heat-label {
+      font-size: 0.65rem;
+      color: #885020;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .heat-bar {
+      width: 100%;
+      height: 8px;
+      background: #1a0a00;
+      border: 1px solid #884420;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .heat-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff4400, #ff8800);
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Partículas de fondo (chispas) -->
+  <div class="sparks" id="sparks"></div>
+
+  <div class="content">
+    <h1>Capitán Ferretero</h1>
+    <p class="subtitle">El más picante del taller</p>
+
+    <div class="bubble hidden" id="bubble">
+      ¡Pincha en el Capitán para escuchar un chiste!
+    </div>
+
+    <div class="captain-wrapper" id="captain" onclick="contarChiste()">
+      <div class="captain" id="captain-body">
+
+        <!-- Sombrero -->
+        <div class="hat">
+          <div class="hat-top">
+            <span class="hat-emblem">🔧</span>
+          </div>
+        </div>
+
+        <!-- Cara -->
+        <div class="face" id="face">
+          <div class="eyebrow-left"></div>
+          <div class="eyebrow-right"></div>
+          <div class="eyes" id="eyes">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+          </div>
+          <div class="nose"></div>
+          <div class="mustache"></div>
+          <div class="smile"></div>
+        </div>
+
+        <!-- Cuerpo con brazos -->
+        <div class="arms-wrap">
+          <div class="arms">
+            <div>
+              <div class="arm left"></div>
+              <div class="hand left">🔩</div>
+            </div>
+            <div>
+              <div class="arm right"></div>
+              <div class="hand right">🔨</div>
+            </div>
+          </div>
+          <div class="body">
+            <span class="badge">⚙️</span>
+            <div class="pocket">🔑</div>
+            <div class="belt">
+              <span class="belt-buckle">🟠</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Piernas -->
+        <div class="legs">
+          <div>
+            <div class="leg"></div>
+            <div class="boot left"></div>
+          </div>
+          <div>
+            <div class="leg"></div>
+            <div class="boot"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <p class="hint" id="hint">[ PINCHA EN EL CAPITÁN ]</p>
+    <p class="counter" id="counter"></p>
+
+    <div class="heat-bar-wrap">
+      <p class="heat-label">NIVEL DE PICANTE 🌶️</p>
+      <div class="heat-bar">
+        <div class="heat-fill" id="heat-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Chistes verdes del Capitán Ferretero
+    const chistes = [
+      "¿Por qué el tornillo le dijo a la tuerca: 'Eres mi media tuerca'? Porque llevaba toda la noche intentando entrar.",
+      "El cliente le pregunta: '¿Tiene algo para apretar bien?' El Capitán responde: '¿Busca llave o compañía?'",
+      "¿Cuál es la diferencia entre un fontanero y yo? Que él cobra por meter la mano... y yo también, pero de otra manera.",
+      "Me dijeron que la llave inglesa es muy versátil. Sí, pero la española te da más conversación.",
+      "¿Por qué el taladro siempre está contento? Porque no para de hacer agujeros y encima le pagan.",
+      "La señora le pregunta: '¿Esto entra?' El Capitán responde: 'Señora, con suficiente lubricante, todo entra.'",
+      "¿Qué le dijo el enchufe al cable? 'Métete dentro, que aquí hace frío y tú me llenas.'",
+      "Fui a la ferretería y le pedí una tuerca de diez. Me dijo: 'Colega, aquí las tuercas no tienen precio, se ganan.'",
+      "¿Por qué los ferreteros son buenos en la cama? Porque saben cuándo apretar y cuándo aflojar.",
+      "El destornillador le pregunta a la punta: '¿Plana o en cruz?' Ella responde: 'Depende de cómo venga la noche.'",
+      "¿Sabes por qué las mangueras son tan populares? Porque saben cuándo meter presión y cuándo soltar.",
+      "La clienta pregunta: '¿Tiene algo largo y duro para colgar en la pared?' El Capitán suspira: 'Solo clavos, señora. Solo clavos.'",
+      "El Capitán Ferretero le dice a su ayudante: 'Sujeta bien el taco antes de meter el tornillo.' El ayudante: '¿Y si tiembla?' 'Eso es señal de que va bien.'",
+      "¿Por qué el silicón es tan popular? Porque rellena todos los huecos, dura mucho tiempo y aguanta cualquier temperatura.",
+      "Me preguntaron si sé manejar bien las herramientas. Respondí: 'Las manuales me salen mejor, pero también aprendo rápido con las eléctricas.'",
+      "¿Qué tiene en común un buen ferretero con un buen amante? Que siempre mide dos veces antes de cortar.",
+      "El Capitán Ferretero al cliente: '¿Lo quiere rígido o flexible?' Cliente: '¿Para qué es?' 'Para la tubería.' '...Ambos, por si acaso.'",
+      "¿Por qué el metro plegable es el favorito de las damas? Porque sabe cuánto mide exactamente... y no exagera.",
+      "Una clienta: '¿Tiene algo que se meta y que vibre?' El Capitán: 'Tenemos el taladro de percusión. ¿Para qué pared es?'",
+      "El Capitán siempre dice: 'En la ferretería, como en el amor: si fuerza, es que no va bien colocado.'",
+    ];
+
+    let indice = 0;
+    let conteo = 0;
+    let calor = 0;
+    const mezclados = [...chistes].sort(() => Math.random() - 0.5);
+
+    function crearChispa() {
+      const sparks = document.getElementById('sparks');
+      const spark = document.createElement('div');
+      spark.className = 'spark';
+      spark.style.left = Math.random() * 100 + '%';
+      spark.style.bottom = '0';
+      const dur = 1.5 + Math.random() * 2;
+      spark.style.animationDuration = dur + 's';
+      spark.style.animationDelay = Math.random() * 2 + 's';
+      spark.style.background = Math.random() > 0.5 ? '#ff6600' : '#ffaa00';
+      sparks.appendChild(spark);
+      setTimeout(() => spark.remove(), (dur + 2) * 1000);
+    }
+
+    setInterval(crearChispa, 300);
+
+    function contarChiste() {
+      const bubble   = document.getElementById('bubble');
+      const captain  = document.getElementById('captain');
+      const counter  = document.getElementById('counter');
+      const heat     = document.getElementById('heat-fill');
+      const hint     = document.getElementById('hint');
+      const eyes     = document.getElementById('eyes');
+
+      // Sacudida
+      captain.classList.remove('shake', 'flash');
+      void captain.offsetWidth;
+      captain.classList.add('shake', 'flash');
+
+      // Guiño
+      eyes.classList.add('wink');
+      setTimeout(() => eyes.classList.remove('wink'), 400);
+
+      // Ocultar y mostrar chiste
+      bubble.classList.remove('visible');
+      bubble.classList.add('hidden');
+
+      setTimeout(() => {
+        bubble.textContent = mezclados[indice % mezclados.length];
+        bubble.classList.remove('hidden');
+        bubble.classList.add('visible');
+
+        indice++;
+        conteo++;
+        counter.textContent = `Chistes escuchados: ${conteo}`;
+        hint.textContent = conteo === 1 ? '[ ¡OLÉ! DALE OTRA VEZ ]' : '[ MÁS, MÁS... ]';
+
+        // Sube el calor
+        calor = Math.min(100, calor + 8);
+        heat.style.width = calor + '%';
+
+        if (indice >= mezclados.length) {
+          indice = 0;
+          mezclados.sort(() => Math.random() - 0.5);
+          calor = 10;
+        }
+      }, 160);
+    }
+
+    // Saludo inicial
+    setTimeout(() => {
+      const bubble = document.getElementById('bubble');
+      bubble.textContent = '¡Buenas tardes! Soy el Capitán Ferretero. Tengo herramientas para todos los gustos... y chistes para todos los tamaños. 😏';
+      bubble.classList.remove('hidden');
+      bubble.classList.add('visible');
+    }, 700);
+  </script>
+
+</body>
+</html>
